@@ -4,6 +4,20 @@
 > 目标：达成 **G0**（S0 放行），并完成 S1 首批设施竖切。总计划见 `docs/PLAN.md`。
 > 执行顺序：WP0 → WP1 →（G0 检查点）→ WP2 → WP3 / WP4（可并行）
 
+> **执行记录（2026-12-10 · dsh）** —— 与正文冲突时以此为准，细节见 `docs/PREP-NOTES.md`：
+> - **包名/groupId 已定格**：`io.github.wblnn.mistorage`（正文第 45 行「可按实际调整」到此为止，
+>   不再变动）；命名空间仍为 `mi_storage`，`mod_id=mi_storage`。
+> - **mi-api 依赖来源改了**：不再走 maven 坐标，改为
+>   `compileOnly rootProject.files('libs/mi-api-0.2.0.jar')` —— 该 jar 从 Core fat jar 的
+>   `io/github/muxue1230/mi/api` 包抽取，`javap -constants` 校验 `API_VERSION = "0.2.0"`。
+>   因此 §0 里 `publishToMavenLocal` 的前置步骤**不再需要**，正文 §3/§4 中
+>   `compileOnly "io.github.muxue1230.mi:mi-api:${mi_api_version}"` 的写法同样是历史方案。
+> - **版本**：`neo_version=21.1.251`、`net.neoforged.moddev=2.0.148`
+>   （本机无法访问 `maven.neoforged.net`，Gradle 缓存里只有这两个版本）；
+>   `neoform_version=1.21.1-20240808.144430` 与正文一致。
+> - **进度**：WP0 骨架、WP1 六个 GameTest 代码与 `mi_storage:empty` 模板已推送；
+>   `runGameTestServer` 尚缺 `net.neoforged:DevLaunch:1.0.2`，运行验收待补。
+
 ## 0. 前置准备
 
 Core 仓库（ assumed 位于 `../ModernIndustry`）执行：
