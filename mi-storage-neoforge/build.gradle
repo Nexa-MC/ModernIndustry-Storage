@@ -26,6 +26,7 @@ neoForge {
     mods {
         "${mod_id}" {
             sourceSet sourceSets.main
+            sourceSet sourceSets.gametest
             sourceSet project(':mi-storage').sourceSets.main
         }
     }

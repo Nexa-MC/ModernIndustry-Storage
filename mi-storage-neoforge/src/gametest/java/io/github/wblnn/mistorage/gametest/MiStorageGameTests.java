@@ -26,6 +26,7 @@ import io.github.wblnn.mistorage.logic.RackLogic;
 import io.github.wblnn.mistorage.plc.LocQueryCommand;
 import io.github.wblnn.mistorage.port.AccessPortBlock;
 import io.github.wblnn.mistorage.port.AccessPortEndpoint;
+import io.github.wblnn.mistorage.port.StorageInventoryProvider;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
@@ -39,6 +40,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluid;
 import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -50,9 +52,10 @@ import java.util.concurrent.atomic.AtomicBoolean;
  * S0 验收测试（WP1）。命名空间 mi_storage，六个用例与 docs/PLAN-NOW.md WP1 表一一对应。
  */
 @GameTestHolder("mi_storage")
+@PrefixGameTestTemplate(false)
 public final class MiStorageGameTests {
 
-    private static final String TEMPLATE = "mi_storage:empty";
+    private static final String TEMPLATE = "empty";
 
     // ---------------- 夹具 ----------------
 
@@ -169,6 +172,15 @@ public final class MiStorageGameTests {
 
     // ---------------- 1. rack_logic_forms ----------------
 
+    /**
+     * W3：**stub 级**用例。
+     *
+     * <p>真正的「放置成型」需要 rack_controller / rack_bay 方块与
+     * data/mi_storage/mi/structure/pallet_rack.json，属于 WP4 的交付物；
+     * 这里用 {@link StubStructureContext} 直接驱动 {@link RackLogic}，
+     * 只验证逻辑层契约（空闲态、顺序填充、拆除掉落守恒）。
+     * WP4 落地后用真实成型替换本用例的 stub 部分。</p>
+     */
     @GameTest(template = TEMPLATE, timeoutTicks = 200)
     public void rack_logic_forms(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
@@ -216,7 +228,8 @@ public final class MiStorageGameTests {
         helper.assertValueEqual(PortRole.OUTPUT, block.fixedRole(outputState).orElse(PortRole.NONE),
                 "input=false 变体应固定为 OUTPUT");
 
-        PortRateLimit limit = PortRateLimit.perTick(8);
+        // perTick(2) => burst 20（PortRateLimit.perTick 的 burst 固定为 20），TokenBucket 初始满桶 20
+        PortRateLimit limit = PortRateLimit.perTick(2);
         AccessPortEndpoint endpoint = new AccessPortEndpoint(limit, ctx::gameTime);
 
         // 未成型：进出都必须被拒
@@ -226,26 +239,26 @@ public final class MiStorageGameTests {
         helper.assertTrue(endpoint.extract(s -> true, 8, false).isEmpty(),
                 "未成型时 extract 应返回空");
 
-        // 成型后：受 TokenBucket 限速
+        // 成型后：满桶 20，一次投入 25，必须精确吃 20 退回 5
         endpoint.setFormed(true);
-        ctx.advance(100);
-        int accepted = 0;
-        for (int i = 0; i < 20; i++) {
-            ItemStack stack = iron(4);
-            ItemStack rest = endpoint.insert(stack, false);
-            accepted += 4 - rest.getCount();
-            ctx.advance(1);
-        }
-        helper.assertTrue(accepted > 0, "成型后应能进料，实际接受 " + accepted);
-        helper.assertTrue(accepted <= 20 * 4, "接受量不应超过投入量");
-        helper.assertValueEqual(accepted, endpoint.count(s -> true), "端点计数应与实际接受量一致");
+        ItemStack first = endpoint.insert(iron(25), false);
+        helper.assertValueEqual(20, endpoint.count(s -> true), "满桶 burst=20，应恰好接受 20 个");
+        helper.assertValueEqual(5, first.getCount(), "投入 25 应退回 5 个");
+
+        // 推进 3 tick，只补 perTick*3 = 6 个；再投 10 应恰好吃 6 退 4
+        ctx.advance(3);
+        ItemStack second = endpoint.insert(iron(10), false);
+        helper.assertValueEqual(6, 10 - second.getCount(), "3 tick 只补 6 个，10 个只能进 6");
+        helper.assertValueEqual(4, second.getCount(), "余 4 个应退回");
+        helper.assertValueEqual(26, endpoint.count(s -> true), "累计接受应为 26");
 
         // 取出受成型约束 + 过滤谓词
         endpoint.setFormed(false);
         helper.assertTrue(endpoint.extract(s -> true, 64, false).isEmpty(), "未成型取出应被拒");
         endpoint.setFormed(true);
         ItemStack out = endpoint.extract(s -> s.is(Items.IRON_INGOT), 1, false);
-        helper.assertTrue(!out.isEmpty() || accepted == 0, "有库存时 extract 应能取出物品");
+        helper.assertValueEqual(1, out.getCount(), "成型且有库存时 extract 应取出 1 个");
+        helper.assertValueEqual(25, endpoint.count(s -> true), "取出后端点计数应为 25");
         helper.succeed();
     }
 
@@ -363,35 +376,58 @@ public final class MiStorageGameTests {
         ServerLevel level = helper.getLevel();
         BlockPos pos = helper.absolutePos(BlockPos.ZERO);
 
+        // 先建立「有货」的整库视图：绑到 priority 10 的 StorageInventoryProvider 上
+        List<ItemStack> contents = List.of(iron(64), iron(32), new ItemStack(Items.COPPER_INGOT, 16));
+        InventoryView backed = new InventoryView() {
+            @Override
+            public int slots() {
+                return contents.size();
+            }
+
+            @Override
+            public ItemStack get(int slot) {
+                return contents.get(slot).copy();
+            }
+        };
+        StorageInventoryProvider.bind(level, pos, backed);
+
         InventoryView view = inv.view(level, pos, Direction.UP);
-        helper.assertTrue(view != null, "priority 10 的 provider 应参与结果，不能返回 null");
+        helper.assertValueEqual(3, view.slots(), "view 应来自 priority 10 的 provider 绑定");
+        helper.assertTrue(view.get(0).is(Items.IRON_INGOT), "第 0 槽应是铁锭（来自 provider）");
+        helper.assertValueEqual(64, view.get(0).getCount(), "第 0 槽数量应为 64");
+        helper.assertTrue(view.get(2).is(Items.COPPER_INGOT), "第 2 槽应是铜锭（来自 provider）");
+        helper.assertValueEqual(16, view.get(2).getCount(), "第 2 槽数量应为 16");
 
         ItemStack template = iron(1);
         long before = inv.available(level, pos, template);
-        Optional<Reservation> reservation = inv.reserve(level, pos, template, 1, 200);
+        helper.assertValueEqual(96L, before, "铁锭总可用量应为 64+32");
+
+        Optional<Reservation> reservation = inv.reserve(level, pos, template, 10, 200);
         helper.assertTrue(reservation.isPresent(), "reserve 应返回 Optional 且可预留");
         Reservation r = reservation.get();
-        helper.assertValueEqual(1, r.count(), "预留数量应与请求一致");
+        helper.assertValueEqual(10, r.count(), "预留数量应与请求一致");
 
         long after = inv.available(level, pos, template);
-        helper.assertValueEqual(Math.max(0L, before - 1), after, "available 应扣减已预留数量");
+        helper.assertValueEqual(86L, after, "available 应扣减已预留的 10 个");
+
         helper.assertTrue(inv.release(level, r.id()), "release(uuid) 应成功释放预留");
         helper.assertTrue(inv.reservations(level, pos).stream()
                         .noneMatch(x -> x.id().equals(r.id())),
                 "释放后 reservations 不应再含该条目");
+        helper.assertValueEqual(96L, inv.available(level, pos, template), "释放后可用量应恢复");
 
         // TTL 到期自动释放
-        Optional<Reservation> shortLived = inv.reserve(level, pos, template, 1, 1);
-        if (shortLived.isPresent()) {
-            Reservation s = shortLived.get();
-            helper.runAfterDelay(40, () -> {
-                boolean stillListed = inv.reservations(level, pos).stream()
-                        .anyMatch(x -> x.id().equals(s.id()));
-                helper.assertFalse(stillListed, "TTL 到期后预留应自动释放");
-                helper.succeed();
-            });
-        } else {
+        Optional<Reservation> shortLived = inv.reserve(level, pos, template, 5, 1);
+        helper.assertTrue(shortLived.isPresent(), "TTL=1 的预留也应能建立");
+        Reservation s = shortLived.get();
+        helper.runAfterDelay(40, () -> {
+            boolean stillListed = inv.reservations(level, pos).stream()
+                    .anyMatch(x -> x.id().equals(s.id()));
+            helper.assertFalse(stillListed, "TTL 到期后预留应自动释放");
+            helper.assertValueEqual(96L, inv.available(level, pos, template),
+                    "TTL 到期后可用量应恢复");
+            StorageInventoryProvider.unbind(level, pos);
             helper.succeed();
-        }
+        });
     }
 }
