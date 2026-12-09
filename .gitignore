@@ -1,0 +1,23 @@
+# Gradle
+.gradle/
+build/
+!gradle/wrapper/gradle-wrapper.jar
+
+# 本地依赖：Core fat jar 与从中抽取的 mi-api，均不入库
+libs/
+
+# 离线 maven 镜像（仅本机，见 docs/PREP-NOTES.md）
+gradle/local-repo/
+
+# 运行目录
+run/
+runs/
+
+# IDE
+.idea/
+*.iml
+.vscode/
+
+# 临时
+tmp_javap/
+*.log

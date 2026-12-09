@@ -1,0 +1,62 @@
+plugins {
+    id 'net.neoforged.moddev' version '2.0.148' apply false
+}
+
+subprojects {
+    apply plugin: 'java-library'
+    apply plugin: 'net.neoforged.moddev'
+
+    group = mod_group_id
+    version = mod_version
+    base { archivesName = project.name }
+
+    java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+
+    repositories {
+        mavenLocal()
+        mavenCentral()
+    }
+
+    // 离线镜像：本机 maven.neoforged.net 被 DNS 污染 + TCP reset，取不到
+    // neoforge-<ver>-moddev-config.json。这里把 gradle/local-repo 顶到仓库列表最前面，
+    // 让 neoforge 制品从本地取。该目录不入库（见 .gitignore），网络恢复后删掉即可。
+    afterEvaluate {
+        def localRepo = rootProject.file('gradle/local-repo')
+        if (localRepo.exists()) {
+            def mirror = repositories.maven {
+                name = 'localNeoforgedMirror'
+                url = localRepo.toURI()
+                content {
+                    includeGroup 'net.neoforged'
+                    includeGroup 'net.neoforged.fancymodloader'
+                }
+            }
+            repositories.remove(mirror)
+            repositories.add(0, mirror)
+        }
+    }
+
+    tasks.withType(JavaCompile).configureEach {
+        options.encoding = 'UTF-8'
+        options.release = 21
+    }
+
+    dependencies {
+        testImplementation platform('org.junit:junit-bom:5.11.4')
+        testImplementation 'org.junit.jupiter:junit-jupiter'
+        testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+    }
+
+    tasks.named('test', Test) { useJUnitPlatform() }
+
+    if (project.name != 'mi-storage-neoforge') {   // vanilla-only 逻辑模块
+        neoForge {
+            neoFormVersion = neoform_version
+            parchment {
+                mappingsVersion = parchment_mappings_version
+                minecraftVersion = parchment_minecraft_version
+            }
+            addModdingDependenciesTo(sourceSets.test)
+        }
+    }
+}
