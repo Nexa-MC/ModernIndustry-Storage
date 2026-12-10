@@ -39,6 +39,8 @@ subprojects {
     tasks.withType(JavaCompile).configureEach {
         options.encoding = 'UTF-8'
         options.release = 21
+        // 本仓库不用 mixin 注解处理器；开着它会让每次编译去扫整个 MC，单次 20 分钟
+        options.compilerArgs += ['-proc:none']
     }
 
     dependencies {

@@ -1,6 +1,7 @@
 package io.github.wblnn.mistorage;
 
 import io.github.muxue1230.mi.api.storage.StorageEnvironment;
+import io.github.wblnn.mistorage.data.McTestBase;
 import io.github.muxue1230.mi.api.unit.Temperature;
 import io.github.wblnn.mistorage.condition.FrozenCondition;
 import net.minecraft.world.item.ItemStack;
@@ -12,7 +13,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-class FrozenConditionTest {
+class FrozenConditionTest extends McTestBase {
     private static StorageEnvironment envAt(double celsius) {
         return new StorageEnvironment(Temperature.ofCelsius(celsius), 0.5, Set.of());
     }
