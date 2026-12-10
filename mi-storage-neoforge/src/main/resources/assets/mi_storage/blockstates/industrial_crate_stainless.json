@@ -1,0 +1,7 @@
+{
+    "variants":  {
+                     "":  {
+                              "model":  "mi_storage:block/industrial_crate_stainless"
+                          }
+                 }
+}

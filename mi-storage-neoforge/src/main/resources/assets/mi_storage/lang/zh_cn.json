@@ -1,0 +1,9 @@
+{
+    "block.mi_storage.access_port":  "存取口",
+    "block.mi_storage.industrial_crate_iron":  "工业箱（铁）",
+    "block.mi_storage.industrial_crate_steel":  "工业箱（钢）",
+    "block.mi_storage.industrial_crate_stainless":  "工业箱（不锈钢）",
+    "container.mi_storage.industrial_crate":  "工业箱",
+    "mi_storage.lock.hint":  "空手点击槽位可锁定/解锁该格",
+    "reason.mi_storage.structure_broken":  "结构已损坏"
+}

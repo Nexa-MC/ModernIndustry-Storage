@@ -1,0 +1,9 @@
+{
+    "block.mi_storage.access_port":  "Access Port",
+    "block.mi_storage.industrial_crate_iron":  "Industrial Crate (Iron)",
+    "block.mi_storage.industrial_crate_steel":  "Industrial Crate (Steel)",
+    "block.mi_storage.industrial_crate_stainless":  "Industrial Crate (Stainless)",
+    "container.mi_storage.industrial_crate":  "Industrial Crate",
+    "mi_storage.lock.hint":  "Empty-hand click a slot to lock/unlock it",
+    "reason.mi_storage.structure_broken":  "Structure broken"
+}

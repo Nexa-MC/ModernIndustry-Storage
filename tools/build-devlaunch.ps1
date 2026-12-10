@@ -1,4 +1,4 @@
-<#
+﻿<#
   build-devlaunch.ps1 — 在本机重建 net.neoforged:DevLaunch:1.0.2 并放进离线镜像。
 
   背景：本机 maven.neoforged.net 被 DNS 污染 + TLS RST，取不到 DevLaunch 制品；

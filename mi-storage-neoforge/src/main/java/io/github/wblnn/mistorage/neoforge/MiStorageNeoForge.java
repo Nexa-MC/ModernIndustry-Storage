@@ -3,9 +3,14 @@ package io.github.wblnn.mistorage.neoforge;
 import io.github.muxue1230.mi.api.MiApi;
 import io.github.wblnn.mistorage.MiStorage;
 import io.github.wblnn.mistorage.MiStorageIds;
+import io.github.wblnn.mistorage.neoforge.client.MiStorageClient;
+import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.loading.FMLEnvironment;
+import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
+import net.neoforged.neoforge.items.wrapper.InvWrapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -16,6 +21,12 @@ public final class MiStorageNeoForge {
     public MiStorageNeoForge(IEventBus modBus) {
         modBus.addListener(RegisterCapabilitiesEvent.class, this::onCapabilities);
         MiStorageBlocks.BLOCKS.register(modBus);
+        MiStorageBlocks.ITEMS.register(modBus);
+        MiStorageBlockEntities.BLOCK_ENTITIES.register(modBus);
+        MiStorageMenus.MENUS.register(modBus);
+        if (FMLEnvironment.dist == Dist.CLIENT) {
+            MiStorageClient.register(modBus);
+        }
 
         boolean structures = MiApi.structures() != null;
         boolean inventory = MiApi.inventory() != null;
@@ -38,6 +49,8 @@ public final class MiStorageNeoForge {
     }
 
     private void onCapabilities(RegisterCapabilitiesEvent event) {
-        // WP4：存取口 / 工业箱方块实体在此注册 ItemHandler 能力
+        // 工业箱是容器，不限速（限速在存取口）
+        event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, MiStorageBlockEntities.CRATE.get(),
+                (be, side) -> new InvWrapper(be));
     }
 }

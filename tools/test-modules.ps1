@@ -1,4 +1,4 @@
-# 逐模块跑测试（不要用全量 gradlew test：Gradle 9.2.1 收尾会卡住）
+﻿# 逐模块跑测试（不要用全量 gradlew test：Gradle 9.2.1 收尾会卡住）
 $ErrorActionPreference = 'Stop'
 $env:JAVA_HOME = 'C:\Program Files\Eclipse Adoptium\jdk-21.0.11.10-hotspot'
 Set-Location (Split-Path $PSScriptRoot -Parent)
