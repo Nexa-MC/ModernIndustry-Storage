@@ -23,6 +23,7 @@ import io.github.muxue1230.mi.api.unit.Temperature;
 import io.github.wblnn.mistorage.MiStorageIds;
 import io.github.wblnn.mistorage.condition.FrozenCondition;
 import io.github.wblnn.mistorage.logic.RackLogic;
+import io.github.wblnn.mistorage.neoforge.MiStorageBlocks;
 import io.github.wblnn.mistorage.plc.LocQueryCommand;
 import io.github.wblnn.mistorage.port.AccessPortBlock;
 import io.github.wblnn.mistorage.port.AccessPortEndpoint;
@@ -218,8 +219,7 @@ public final class MiStorageGameTests {
         BlockPos pos = helper.absolutePos(BlockPos.ZERO);
         StubStructureContext ctx = new StubStructureContext(level, pos);
 
-        AccessPortBlock block = new AccessPortBlock(
-                net.minecraft.world.level.block.state.BlockBehaviour.Properties.of());
+        AccessPortBlock block = MiStorageBlocks.ACCESS_PORT.get();
         BlockState inputState = block.defaultBlockState();
         helper.assertValueEqual(PortType.ITEM, block.portType(inputState), "存取口端口类型应为 ITEM");
         helper.assertValueEqual(PortRole.INPUT, block.fixedRole(inputState).orElse(PortRole.NONE),
@@ -228,9 +228,10 @@ public final class MiStorageGameTests {
         helper.assertValueEqual(PortRole.OUTPUT, block.fixedRole(outputState).orElse(PortRole.NONE),
                 "input=false 变体应固定为 OUTPUT");
 
-        // perTick(2) => burst 20（PortRateLimit.perTick 的 burst 固定为 20），TokenBucket 初始满桶 20
+        // perTick(2) => perTick=2, burst=40（perTick(n) 的 burst 是 n*20），TokenBucket 初始满桶 40
         PortRateLimit limit = PortRateLimit.perTick(2);
         AccessPortEndpoint endpoint = new AccessPortEndpoint(limit, ctx::gameTime);
+        helper.assertValueEqual(40L, limit.burst(), "perTick(2) 的 burst 应为 40");
 
         // 未成型：进出都必须被拒
         ItemStack rejected = endpoint.insert(iron(16), false);
@@ -239,18 +240,18 @@ public final class MiStorageGameTests {
         helper.assertTrue(endpoint.extract(s -> true, 8, false).isEmpty(),
                 "未成型时 extract 应返回空");
 
-        // 成型后：满桶 20，一次投入 25，必须精确吃 20 退回 5
+        // 成型后：满桶 40，一次投入 50（> 可用），必须精确吃 40 退回 10
         endpoint.setFormed(true);
-        ItemStack first = endpoint.insert(iron(25), false);
-        helper.assertValueEqual(20, endpoint.count(s -> true), "满桶 burst=20，应恰好接受 20 个");
-        helper.assertValueEqual(5, first.getCount(), "投入 25 应退回 5 个");
+        ItemStack first = endpoint.insert(iron(50), false);
+        helper.assertValueEqual(40, endpoint.count(s -> true), "满桶 burst=40，投入 50 应恰好接受 40 个");
+        helper.assertValueEqual(10, first.getCount(), "投入 50 应退回 10 个");
 
         // 推进 3 tick，只补 perTick*3 = 6 个；再投 10 应恰好吃 6 退 4
         ctx.advance(3);
         ItemStack second = endpoint.insert(iron(10), false);
         helper.assertValueEqual(6, 10 - second.getCount(), "3 tick 只补 6 个，10 个只能进 6");
         helper.assertValueEqual(4, second.getCount(), "余 4 个应退回");
-        helper.assertValueEqual(26, endpoint.count(s -> true), "累计接受应为 26");
+        helper.assertValueEqual(46, endpoint.count(s -> true), "累计接受应为 46");
 
         // 取出受成型约束 + 过滤谓词
         endpoint.setFormed(false);
@@ -258,7 +259,7 @@ public final class MiStorageGameTests {
         endpoint.setFormed(true);
         ItemStack out = endpoint.extract(s -> s.is(Items.IRON_INGOT), 1, false);
         helper.assertValueEqual(1, out.getCount(), "成型且有库存时 extract 应取出 1 个");
-        helper.assertValueEqual(25, endpoint.count(s -> true), "取出后端点计数应为 25");
+        helper.assertValueEqual(45, endpoint.count(s -> true), "取出后端点计数应为 45");
         helper.succeed();
     }
 

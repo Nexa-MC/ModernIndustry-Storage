@@ -23,3 +23,23 @@
   `net.neoforged:neoforge:21.1.251:moddev-config` 这个 artifact，本地缓存没有，
   而 `maven.neoforged.net`（195.181.172.3/6）在 TCP 层被 reset，取不到。
   待办：恢复该域名可达，或用本地 maven 镜像伪造该 artifact（见 `docs/PREP-NOTES.md`）。
+
+## G0 验收记录（2026-12-10）
+
+`gradlew :mi-storage-neoforge:runGameTestServer` → **All 6 required tests passed :)**
+
+```
+[22:26:17] [Server thread/INFO] [minecraft/GameTestServer]: 6 tests are now running at position 9945956, -59, -5618363!
+[22:26:17] [Server thread/INFO] [minecraft/GameTestServer]: ========= 6 GAME TESTS COMPLETE IN 846.8 ms ======================
+[22:26:17] [Server thread/INFO] [minecraft/GameTestServer]: All 6 required tests passed :)
+BUILD SUCCESSFUL in 3m 58s
+```
+
+环境：NeoForge 21.1.268（dev 工具链），Core `modern-industry-neoforge-0.0.1-mvp.jar`，
+mi-api 0.2.0（从 Core fat jar 抽取）。
+
+测试落点：`@GameTestHolder("mi_storage")` + `@PrefixGameTestTemplate(false)`，
+模板 `mi_storage:empty`（`NbtIo.writeCompressed` 生成的 1×1×1 全空气结构）。
+
+`access_port` 已用 `DeferredRegister.Blocks` 正式注册，测试取注册实例的 BlockState；
+`PortRateLimit.perTick(2)` 的 burst 实为 40（n*20），W1 据此断言「投入 50 吃 40 退 10」。

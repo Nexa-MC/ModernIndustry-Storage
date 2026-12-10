@@ -15,6 +15,7 @@ public final class MiStorageNeoForge {
 
     public MiStorageNeoForge(IEventBus modBus) {
         modBus.addListener(RegisterCapabilitiesEvent.class, this::onCapabilities);
+        MiStorageBlocks.BLOCKS.register(modBus);
 
         boolean structures = MiApi.structures() != null;
         boolean inventory = MiApi.inventory() != null;
