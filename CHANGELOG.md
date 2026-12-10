@@ -43,3 +43,19 @@ mi-api 0.2.0（从 Core fat jar 抽取）。
 
 `access_port` 已用 `DeferredRegister.Blocks` 正式注册，测试取注册实例的 BlockState；
 `PortRateLimit.perTick(2)` 的 burst 实为 40（n*20），W1 据此断言「投入 50 吃 40 退 10」。
+## WP0 收尾：gradlew runClient 取证（2026-12-11）
+
+`gradlew syncMiJar :mi-storage-neoforge:runClient` 经 Gradle 路径启动客户端并进入世界：
+
+```
+[01:44:26] [modloading-worker-0/INFO] [mi_storage/]: [mi_storage] Core API 可用性: structures=true inventory=true plc=true materials=true
+[01:44:26] [modloading-worker-0/INFO] [mi_storage/]: [mi_storage] 注册完成, storage().installed()=true
+[01:45:15] [Server thread/INFO] [MinecraftServer/]: Preparing start region for dimension minecraft:overworld
+[01:45:16] [Server thread/INFO] [MinecraftServer/]: Dev joined the game
+```
+
+进世界用的是 `--quickPlaySingleplayer smoke`，世界由同一次开发会话的服务端存档复制到
+`run/saves/smoke`；取证完成后已把临时 programArgument 撤回，仓库里不留这个开关。
+
+已知无害告警：`mi_storage:access_port` 没有 blockstate/model，客户端只打印
+`missing model for variant` 警告，不会崩。占位资产按计划留到 WP3/WP4。
