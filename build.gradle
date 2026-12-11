@@ -15,6 +15,11 @@ subprojects {
     repositories {
         mavenLocal()
         mavenCentral()
+        // Core 的 mi-api 发布在这里（GitHub 上的 maven 分支）
+        maven {
+            name = 'modernIndustryGithubMaven'
+            url = 'https://raw.githubusercontent.com/Nexa-MC/ModernIndustry/maven'
+        }
     }
 
     // 离线镜像：本机 maven.neoforged.net 被 DNS 污染 + TCP reset，取不到
@@ -29,6 +34,9 @@ subprojects {
                 content {
                     includeGroup 'net.neoforged'
                     includeGroup 'net.neoforged.fancymodloader'
+                    // 本机 Java 侧 TLS 取不到 raw.githubusercontent.com（PKIX），
+                    // mi-api 也走这里（见 docs/PREP-NOTES.md）
+                    includeGroup 'io.github.muxue1230.mi'
                 }
             }
             repositories.remove(mirror)

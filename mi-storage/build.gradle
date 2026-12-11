@@ -1,5 +1,4 @@
 dependencies {
-    compileOnly rootProject.files('libs/mi-api-0.2.0.jar')
-    testImplementation rootProject.files('libs/mi-api-0.2.0.jar')
-    // Core 正式发布后切回：compileOnly "io.github.muxue1230.mi:mi-api:${mi_api_version}"
+    compileOnly "io.github.muxue1230.mi:mi-api:${mi_api_version}"
+    testImplementation "io.github.muxue1230.mi:mi-api:${mi_api_version}"
 }

@@ -115,3 +115,13 @@ net/neoforged/neoforge/21.1.268/
 拿到后放 `gradle/local-repo/net/neoforged/neoforge/21.1.268/`，把 `gradle.properties` 的
 `neo_version` 改成 `21.1.268` 即可（moddev-config.json 可以从 userdev jar 里解出的
 `config.json` 复制，sha 与官方一致，做法同第 5 节）。
+## 10. mi-api 0.2.0 → 0.3.0（包 A）
+
+- 依赖改成坐标：`io.github.muxue1230.mi:mi-api:0.3.0`（compileOnly + testImplementation），
+  `libs/mi-api-0.2.0.jar` 已删除，`files()` 依赖一并删掉。
+- 仓库：`https://raw.githubusercontent.com/Nexa-MC/ModernIndustry/maven` 已写进 build.gradle。
+- **本机限制**：Java 侧对 raw.githubusercontent.com 报 `PKIX path building failed`（证书链），
+  Gradle 直接拉不到。已把该坐标的 pom/jar/module 下到 `gradle/local-repo`，并在离线镜像的
+  content filter 里加上 `io.github.muxue1230.mi`；镜像本来就排在 repositories 第 0 位。
+  换到网络正常的机器时，去掉本地镜像也能正常解析。
+- 回归：`:mi-storage:test` 21 绿、`runGameTestServer` 11 绿，业务代码零改动。

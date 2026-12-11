@@ -26,7 +26,7 @@ neoForge {
 
 dependencies {
     implementation project(':mi-storage')
-    compileOnly rootProject.files('libs/mi-api-0.2.0.jar')
+    compileOnly "io.github.muxue1230.mi:mi-api:${mi_api_version}"
 }
 
 tasks.named('jar', Jar) {
