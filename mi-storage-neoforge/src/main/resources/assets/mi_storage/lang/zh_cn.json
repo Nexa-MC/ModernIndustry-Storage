@@ -5,5 +5,10 @@
     "block.mi_storage.industrial_crate_stainless":  "工业箱（不锈钢）",
     "container.mi_storage.industrial_crate":  "工业箱",
     "mi_storage.lock.hint":  "空手点击槽位可锁定/解锁该格",
+    "block.mi_storage.pallet":  "托盘",
+    "block.mi_storage.cage":  "物料笼",
+    "block.mi_storage.rack_controller":  "托盘货架控制器",
+    "block.mi_storage.rack_bay":  "托盘货架段",
+    "item.mi_storage.pallet.filled":  "托盘（%s）",
     "reason.mi_storage.structure_broken":  "结构已损坏"
 }

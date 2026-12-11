@@ -5,5 +5,10 @@
     "block.mi_storage.industrial_crate_stainless":  "Industrial Crate (Stainless)",
     "container.mi_storage.industrial_crate":  "Industrial Crate",
     "mi_storage.lock.hint":  "Empty-hand click a slot to lock/unlock it",
+    "block.mi_storage.pallet":  "Pallet",
+    "block.mi_storage.cage":  "Material Cage",
+    "block.mi_storage.rack_controller":  "Pallet Rack Controller",
+    "block.mi_storage.rack_bay":  "Pallet Rack Bay",
+    "item.mi_storage.pallet.filled":  "Pallet (%s)",
     "reason.mi_storage.structure_broken":  "Structure broken"
 }

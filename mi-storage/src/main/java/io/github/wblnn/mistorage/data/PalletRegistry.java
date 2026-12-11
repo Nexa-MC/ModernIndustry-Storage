@@ -48,7 +48,18 @@ public final class PalletRegistry extends SavedData {
         return id;
     }
 
+    /**
+     * 更新托盘记录。**一托一物是硬约束**：已有记录的物品种类不允许被改掉，
+     * 否则就会出现一托混装，库位索引与汇总表也会对不上。
+     *
+     * @throws IllegalArgumentException id 已存在且物品种类不同
+     */
     public void update(UUID id, PalletRecord record) {
+        PalletRecord existing = pallets.get(id);
+        if (existing != null && existing.item() != record.item()) {
+            throw new IllegalArgumentException("托盘 " + id + " 已装 " + existing.item()
+                    + "，不允许改成 " + record.item() + "（一托一物）");
+        }
         pallets.put(id, record);
         setDirty();
     }

@@ -21,5 +21,16 @@ public final class MiStorageBlockEntities {
                     MiStorageBlocks.CRATE_STAINLESS.get()
             ).build(null));
 
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<io.github.wblnn.mistorage.neoforge.pallet.PalletBlockEntity>> PALLET =
+            BLOCK_ENTITIES.register("pallet", MiStorageBlockEntities::createPalletType);
+
+    private static BlockEntityType<io.github.wblnn.mistorage.neoforge.pallet.PalletBlockEntity> createPalletType() {
+        return BlockEntityType.Builder.of(
+                (pos, state) -> new io.github.wblnn.mistorage.neoforge.pallet.PalletBlockEntity(PALLET.get(), pos, state),
+                MiStorageBlocks.PALLET.get(),
+                MiStorageBlocks.CAGE.get()
+        ).build(null);
+    }
+
     private MiStorageBlockEntities() {}
 }

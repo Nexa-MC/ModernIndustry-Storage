@@ -37,13 +37,21 @@ New-PlaceholderTexture 'access_port.png' '#4A6B8A' '#9FC2E0'
 New-PlaceholderTexture 'industrial_crate_iron.png' '#8A8A8A' '#D8D8D8'
 New-PlaceholderTexture 'industrial_crate_steel.png' '#6E7B85' '#C3D2DC'
 New-PlaceholderTexture 'industrial_crate_stainless.png' '#A8B4BC' '#F0F6FA'
+New-PlaceholderTexture 'pallet.png' '#8B6B4A' '#D9B98C'
+New-PlaceholderTexture 'cage.png' '#5E6B52' '#B7C9A5'
+New-PlaceholderTexture 'rack_controller.png' '#4F5B66' '#B8C6D2'
+New-PlaceholderTexture 'rack_bay.png' '#5A6570' '#C7D3DE'
 
 # ---------- 模型 ----------
 $blocks = @(
     @{ name = 'access_port'; tex = 'access_port' },
     @{ name = 'industrial_crate_iron'; tex = 'industrial_crate_iron' },
     @{ name = 'industrial_crate_steel'; tex = 'industrial_crate_steel' },
-    @{ name = 'industrial_crate_stainless'; tex = 'industrial_crate_stainless' }
+    @{ name = 'industrial_crate_stainless'; tex = 'industrial_crate_stainless' },
+    @{ name = 'pallet'; tex = 'pallet' },
+    @{ name = 'cage'; tex = 'cage' },
+    @{ name = 'rack_controller'; tex = 'rack_controller' },
+    @{ name = 'rack_bay'; tex = 'rack_bay' }
 )
 
 foreach ($b in $blocks) {
@@ -65,7 +73,7 @@ Write-Json 'blockstates\access_port.json' ([ordered]@{
     }
 })
 
-foreach ($name in 'industrial_crate_iron', 'industrial_crate_steel', 'industrial_crate_stainless') {
+foreach ($name in 'industrial_crate_iron', 'industrial_crate_steel', 'industrial_crate_stainless', 'pallet', 'cage', 'rack_controller', 'rack_bay') {
     Write-Json "blockstates\$name.json" ([ordered]@{
         variants = [ordered]@{ '' = [ordered]@{ model = "mi_storage:block/$name" } }
     })
@@ -79,6 +87,11 @@ $en = [ordered]@{
     'block.mi_storage.industrial_crate_stainless' = 'Industrial Crate (Stainless)'
     'container.mi_storage.industrial_crate'       = 'Industrial Crate'
     'mi_storage.lock.hint'                        = 'Empty-hand click a slot to lock/unlock it'
+    'block.mi_storage.pallet'                     = 'Pallet'
+    'block.mi_storage.cage'                       = 'Material Cage'
+    'block.mi_storage.rack_controller'            = 'Pallet Rack Controller'
+    'block.mi_storage.rack_bay'                   = 'Pallet Rack Bay'
+    'item.mi_storage.pallet.filled'               = 'Pallet (%s)'
     'reason.mi_storage.structure_broken'          = 'Structure broken'
 }
 $zh = [ordered]@{
@@ -88,6 +101,11 @@ $zh = [ordered]@{
     'block.mi_storage.industrial_crate_stainless' = '工业箱（不锈钢）'
     'container.mi_storage.industrial_crate'       = '工业箱'
     'mi_storage.lock.hint'                        = '空手点击槽位可锁定/解锁该格'
+    'block.mi_storage.pallet'                     = '托盘'
+    'block.mi_storage.cage'                       = '物料笼'
+    'block.mi_storage.rack_controller'            = '托盘货架控制器'
+    'block.mi_storage.rack_bay'                   = '托盘货架段'
+    'item.mi_storage.pallet.filled'               = '托盘（%s）'
     'reason.mi_storage.structure_broken'          = '结构已损坏'
 }
 Write-Json 'lang\en_us.json' $en

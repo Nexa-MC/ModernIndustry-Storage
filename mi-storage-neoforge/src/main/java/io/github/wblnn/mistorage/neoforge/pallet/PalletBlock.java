@@ -1,0 +1,79 @@
+package io.github.wblnn.mistorage.neoforge.pallet;
+
+import com.mojang.serialization.MapCodec;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.BaseEntityBlock;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.RenderShape;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.storage.loot.LootParams;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.List;
+import java.util.UUID;
+
+/**
+ * 托盘 / 物料笼方块：放置时从物品的 pallet_id 组件绑定记录，拾起时原样带回组件。
+ */
+public class PalletBlock extends BaseEntityBlock {
+    public static final MapCodec<PalletBlock> CODEC = simpleCodec(PalletBlock::new);
+
+    private final java.util.function.Supplier<PalletItem> item;
+
+    /** codec 用：不绑定具体托盘物品，仅用于反序列化。 */
+    public PalletBlock(Properties properties) {
+        this(properties, () -> null);
+    }
+
+    public PalletBlock(Properties properties, java.util.function.Supplier<PalletItem> item) {
+        super(properties);
+        this.item = item;
+    }
+
+    public PalletItem palletItem() {
+        return item.get();
+    }
+
+    @Override
+    protected MapCodec<? extends BaseEntityBlock> codec() {
+        return CODEC;
+    }
+
+    @Override
+    protected RenderShape getRenderShape(BlockState state) {
+        return RenderShape.MODEL;
+    }
+
+    @Override
+    public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
+        return new PalletBlockEntity(io.github.wblnn.mistorage.neoforge.MiStorageBlockEntities.PALLET.get(), pos, state);
+    }
+
+    @Override
+    public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable LivingEntity placer, ItemStack stack) {
+        super.setPlacedBy(level, pos, state, placer, stack);
+        UUID id = PalletItem.palletId(stack);
+        if (id != null && level.getBlockEntity(pos) instanceof PalletBlockEntity be) {
+            be.setPalletId(id);
+        }
+    }
+
+    /** 掉落带 pallet_id 组件的托盘物品（而不是空托）。 */
+    @Override
+    protected List<ItemStack> getDrops(BlockState state, LootParams.Builder params) {
+        return List.of();
+    }
+
+    @Override
+    protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
+        if (!state.is(newState.getBlock()) && !level.isClientSide
+                && level.getBlockEntity(pos) instanceof PalletBlockEntity be && be.palletId() != null) {
+            Block.popResource(level, pos, PalletItem.withPallet(item.get(), be.palletId()));
+        }
+        super.onRemove(state, level, pos, newState, movedByPiston);
+    }
+}

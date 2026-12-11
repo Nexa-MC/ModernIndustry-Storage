@@ -33,6 +33,8 @@ public class CrateBlockEntity extends BaseContainerBlockEntity implements DataLa
     private NonNullList<ItemStack> items;
     private ResourceLocation[] locks;
     private String label = "";
+    /** 内容是否已经掉落过，避免 playerWillDestroy 与 onRemove 双掉。 */
+    private boolean contentsDropped;
 
     public CrateBlockEntity(BlockPos pos, BlockState state) {
         super(MiStorageBlockEntities.CRATE.get(), pos, state);
@@ -188,6 +190,24 @@ public class CrateBlockEntity extends BaseContainerBlockEntity implements DataLa
     @Override
     public AbstractContainerMenu createMenu(int containerId, Inventory playerInventory) {
         return new CrateMenu(containerId, playerInventory, this);
+    }
+
+    /** 掉落内容并打标记；返回是否真的掉过东西。 */
+    public boolean dropContents(net.minecraft.world.level.Level level, net.minecraft.core.BlockPos pos) {
+        if (contentsDropped) {
+            return false;
+        }
+        contentsDropped = true;
+        boolean any = false;
+        for (int slot = 0; slot < getContainerSize(); slot++) {
+            ItemStack stack = getItem(slot);
+            if (!stack.isEmpty()) {
+                net.minecraft.world.level.block.Block.popResource(level, pos, stack.copy());
+                any = true;
+            }
+        }
+        clearContent();
+        return any;
     }
 
     // ---------------- DataLabeled ----------------

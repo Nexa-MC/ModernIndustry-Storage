@@ -120,23 +120,45 @@ public final class LocationIndex {
             paletteIndex.put(id, palette.size());
         }
         byte[] encoded = tag.getByteArray("slots");
+        if (encoded.length == 0 && slots.length > 0) {
+            throw new IllegalArgumentException("库位索引损坏: slots 为空但有 " + slots.length + " 个库位");
+        }
         int cursor = 0;
         int occ = 0;
         for (int i = 0; i < slots.length; i++) {
             int shift = 0;
             int value = 0;
             while (true) {
+                if (cursor >= encoded.length) {
+                    throw new IllegalArgumentException(
+                            "库位索引损坏: 第 " + i + " 个库位的变长整数越界（已消费 " + cursor
+                                    + " / " + encoded.length + " 字节，期望 " + slots.length + " 个库位）");
+                }
                 int b = encoded[cursor++] & 0xFF;
                 value |= (b & 0x7F) << shift;
                 if ((b & 0x80) == 0) {
                     break;
                 }
                 shift += 7;
+                if (shift > 28) {
+                    throw new IllegalArgumentException(
+                            "库位索引损坏: 第 " + i + " 个库位的变长整数超过 5 字节");
+                }
+            }
+            if (value < 0 || value > palette.size()) {
+                throw new IllegalArgumentException(
+                        "库位索引损坏: 第 " + i + " 个库位引用了不存在的调色板项 " + value
+                                + "（调色板大小 " + palette.size() + "）");
             }
             slots[i] = value;
             if (value != 0) {
                 occ++;
             }
+        }
+        if (cursor != encoded.length) {
+            throw new IllegalArgumentException(
+                    "库位索引损坏: 解码 " + slots.length + " 个库位只用了 " + cursor
+                            + " 字节，实际有 " + encoded.length + " 字节（尾部多余数据）");
         }
         occupied = occ;
     }

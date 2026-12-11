@@ -65,22 +65,27 @@ public class IndustrialCrateBlock extends BaseEntityBlock {
     }
 
     /**
-     * 方块被移除时把内容掉出去。走 onRemove 是因为它覆盖所有移除路径
-     * （玩家挖、爆炸、/setblock），避免像只用 playerWillDestroy 那样漏掉非玩家路径。
-     *
-     * <p>债务：创造模式破坏也会掉内容，WP4 再按玩家游戏模式细分。</p>
+     * 玩家破坏：**创造模式不掉内容**，生存模式在这里掉。
+     * 用 {@link CrateBlockEntity#dropContents} 打标记，后面的 onRemove 就不会重复掉。
+     */
+    @Override
+    public BlockState playerWillDestroy(Level level, BlockPos pos, BlockState state, Player player) {
+        if (!level.isClientSide && !player.isCreative()
+                && level.getBlockEntity(pos) instanceof CrateBlockEntity crate) {
+            crate.dropContents(level, pos);
+        }
+        return super.playerWillDestroy(level, pos, state, player);
+    }
+
+    /**
+     * 非玩家路径（爆炸 / {@code /setblock} / 活塞等）：onRemove 兜底掉落。
+     * 若 playerWillDestroy 已经掉过，{@code dropContents} 的标记会让这里什么都不做。
      */
     @Override
     protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
         if (!state.is(newState.getBlock()) && !level.isClientSide
                 && level.getBlockEntity(pos) instanceof CrateBlockEntity crate) {
-            for (int slot = 0; slot < crate.getContainerSize(); slot++) {
-                ItemStack stack = crate.getItem(slot);
-                if (!stack.isEmpty()) {
-                    Block.popResource(level, pos, stack.copy());
-                }
-            }
-            crate.clearContent();
+            crate.dropContents(level, pos);
         }
         super.onRemove(state, level, pos, newState, movedByPiston);
     }

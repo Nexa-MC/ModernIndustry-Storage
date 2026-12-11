@@ -24,6 +24,7 @@ public final class MiStorageNeoForge {
         MiStorageBlocks.ITEMS.register(modBus);
         MiStorageBlockEntities.BLOCK_ENTITIES.register(modBus);
         MiStorageMenus.MENUS.register(modBus);
+        MiStorageDataComponents.DATA_COMPONENTS.register(modBus);
         if (FMLEnvironment.dist == Dist.CLIENT) {
             MiStorageClient.register(modBus);
         }
