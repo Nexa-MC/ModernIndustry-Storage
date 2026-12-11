@@ -35,21 +35,35 @@ public final class MiStorageBlocks {
         return block;
     }
 
-    /** 托盘 / 物料笼：物品带 mi_storage:pallet_id 即为一托，容量 16 / 27 堆。 */
+    /** 托盘 / 物料笼：物品即方块物品，带 mi_storage:pallet_id 组件时代表一托。 */
+    public static final DeferredBlock<PalletBlock> PALLET =
+            BLOCKS.register("pallet", MiStorageBlocks::createPalletBlock);
+    public static final DeferredBlock<PalletBlock> CAGE =
+            BLOCKS.register("cage", MiStorageBlocks::createCageBlock);
+
     public static final DeferredItem<PalletItem> PALLET_ITEM =
-            ITEMS.registerItem("pallet", props -> new PalletItem(props, 16), new net.minecraft.world.item.Item.Properties());
+            ITEMS.registerItem("pallet", MiStorageBlocks::createPalletItem, new net.minecraft.world.item.Item.Properties());
     public static final DeferredItem<PalletItem> CAGE_ITEM =
-            ITEMS.registerItem("cage", props -> new PalletItem(props, 27), new net.minecraft.world.item.Item.Properties());
+            ITEMS.registerItem("cage", MiStorageBlocks::createCageItem, new net.minecraft.world.item.Item.Properties());
 
-    public static final DeferredBlock<PalletBlock> PALLET = BLOCKS.register("pallet",
-            () -> new PalletBlock(BlockBehaviour.Properties.of().strength(1.0f), PALLET_ITEM));
-    public static final DeferredBlock<PalletBlock> CAGE = BLOCKS.register("cage",
-            () -> new PalletBlock(BlockBehaviour.Properties.of().strength(1.0f), CAGE_ITEM));
+    private static PalletBlock createPalletBlock() {
+        return new PalletBlock(BlockBehaviour.Properties.of().strength(1.0f), () -> PALLET_ITEM.get());
+    }
 
+    private static PalletBlock createCageBlock() {
+        return new PalletBlock(BlockBehaviour.Properties.of().strength(1.0f), () -> CAGE_ITEM.get());
+    }
+
+    private static PalletItem createPalletItem(net.minecraft.world.item.Item.Properties props) {
+        return new PalletItem(PALLET.get(), props, 16);
+    }
+
+    private static PalletItem createCageItem(net.minecraft.world.item.Item.Properties props) {
+        return new PalletItem(CAGE.get(), props, 27);
+    }
     static {
         ITEMS.registerSimpleBlockItem(ACCESS_PORT);
-        ITEMS.registerSimpleBlockItem(PALLET);
-        ITEMS.registerSimpleBlockItem(CAGE);
+
     }
 
     private MiStorageBlocks() {}

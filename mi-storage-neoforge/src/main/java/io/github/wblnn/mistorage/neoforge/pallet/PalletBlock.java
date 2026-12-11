@@ -3,6 +3,7 @@ package io.github.wblnn.mistorage.neoforge.pallet;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.BaseEntityBlock;
@@ -68,12 +69,28 @@ public class PalletBlock extends BaseEntityBlock {
         return List.of();
     }
 
+    /** 玩家破坏：创造模式不掉（避免凭空刷托盘）；生存模式掉回带组件的托盘物品。 */
+    @Override
+    public BlockState playerWillDestroy(Level level, BlockPos pos, BlockState state, Player player) {
+        if (!level.isClientSide && !player.isCreative()) {
+            dropOnce(level, pos);
+        }
+        return super.playerWillDestroy(level, pos, state, player);
+    }
+
+    /** 非玩家路径（爆炸 / /setblock）兜底掉一次；玩家路径已掉过则跳过。 */
     @Override
     protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
-        if (!state.is(newState.getBlock()) && !level.isClientSide
-                && level.getBlockEntity(pos) instanceof PalletBlockEntity be && be.palletId() != null) {
-            Block.popResource(level, pos, PalletItem.withPallet(item.get(), be.palletId()));
+        if (!state.is(newState.getBlock()) && !level.isClientSide) {
+            dropOnce(level, pos);
         }
         super.onRemove(state, level, pos, newState, movedByPiston);
+    }
+
+    private void dropOnce(Level level, BlockPos pos) {
+        if (level.getBlockEntity(pos) instanceof PalletBlockEntity be
+                && be.palletId() != null && be.markDropped()) {
+            Block.popResource(level, pos, PalletItem.withPallet(item.get(), be.palletId()));
+        }
     }
 }

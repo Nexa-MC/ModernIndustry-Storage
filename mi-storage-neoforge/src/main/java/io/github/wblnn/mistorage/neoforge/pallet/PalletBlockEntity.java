@@ -18,9 +18,24 @@ import java.util.UUID;
  */
 public class PalletBlockEntity extends BlockEntity {
     private UUID palletId;
+    /** 掉落是否已经发生过（避免 playerWillDestroy 与 onRemove 双掉）。 */
+    private boolean dropped;
 
     public PalletBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
         super(type, pos, state);
+    }
+
+    public boolean dropped() {
+        return dropped;
+    }
+
+    /** 标记已掉落并返回本次是否应该真的掉。 */
+    public boolean markDropped() {
+        if (dropped) {
+            return false;
+        }
+        dropped = true;
+        return true;
     }
 
     public UUID palletId() {
