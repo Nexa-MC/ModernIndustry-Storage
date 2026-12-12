@@ -72,8 +72,12 @@ public class PalletBlock extends BaseEntityBlock {
     /** 玩家破坏：创造模式不掉（避免凭空刷托盘）；生存模式掉回带组件的托盘物品。 */
     @Override
     public BlockState playerWillDestroy(Level level, BlockPos pos, BlockState state, Player player) {
-        if (!level.isClientSide && !player.isCreative()) {
-            dropOnce(level, pos);
+        if (!level.isClientSide && level.getBlockEntity(pos) instanceof PalletBlockEntity be) {
+            // 关键：创造模式也要标记「已处理」，否则随后的 onRemove 会替玩家把托盘掉出来
+            boolean first = be.markDropped();
+            if (first && !player.isCreative()) {
+                Block.popResource(level, pos, dropStack(be.palletId()));
+            }
         }
         return super.playerWillDestroy(level, pos, state, player);
     }
@@ -91,12 +95,13 @@ public class PalletBlock extends BaseEntityBlock {
      * 掉一次方块物品。有 pallet_id 掉满托（带组件），没有则掉**空托**——
      * 否则 /setblock 摆出来的托盘被破坏时会连方块物品一起吞掉。
      */
+    private ItemStack dropStack(UUID id) {
+        return id == null ? new ItemStack(item.get()) : PalletItem.withPallet(item.get(), id);
+    }
+
     private void dropOnce(Level level, BlockPos pos) {
         if (level.getBlockEntity(pos) instanceof PalletBlockEntity be && be.markDropped()) {
-            UUID id = be.palletId();
-            Block.popResource(level, pos, id == null
-                    ? new ItemStack(item.get())
-                    : PalletItem.withPallet(item.get(), id));
+            Block.popResource(level, pos, dropStack(be.palletId()));
         }
     }
 }

@@ -25,6 +25,7 @@ public final class MiStorageBlockEntities {
             BLOCK_ENTITIES.register("pallet", MiStorageBlockEntities::createPalletType);
 
     private static BlockEntityType<io.github.wblnn.mistorage.neoforge.pallet.PalletBlockEntity> createPalletType() {
+
         return BlockEntityType.Builder.of(
                 (pos, state) -> new io.github.wblnn.mistorage.neoforge.pallet.PalletBlockEntity(PALLET.get(), pos, state),
                 MiStorageBlocks.PALLET.get(),
