@@ -22,6 +22,8 @@
     }
   ],
   "tail": [
+    ["BBB"],
+    ["BBB"],
     ["BBB"]
   ],
   "logic": "mi_storage:rack",
