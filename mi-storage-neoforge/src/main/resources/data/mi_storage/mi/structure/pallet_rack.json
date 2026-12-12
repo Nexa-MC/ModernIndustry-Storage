@@ -1,0 +1,7 @@
+{
+  "kind": "modular",
+  "logic": "mi_storage:rack",
+  "controller": "mi_storage:rack_controller",
+  "segment": { "block": "mi_storage:rack_bay", "min": 1, "max": 16 },
+  "parameters": { "slots_per_segment": 8, "access_ticks": 20 }
+}

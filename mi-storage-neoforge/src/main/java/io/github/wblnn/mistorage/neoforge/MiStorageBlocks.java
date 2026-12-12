@@ -4,6 +4,8 @@ import io.github.wblnn.mistorage.MiStorageIds;
 import io.github.wblnn.mistorage.neoforge.block.CrateTier;
 import io.github.wblnn.mistorage.neoforge.block.IndustrialCrateBlock;
 import io.github.wblnn.mistorage.neoforge.pallet.PalletBlock;
+import io.github.wblnn.mistorage.neoforge.rack.RackBayBlock;
+import io.github.wblnn.mistorage.neoforge.rack.RackControllerBlock;
 import io.github.wblnn.mistorage.neoforge.pallet.PalletItem;
 import io.github.wblnn.mistorage.port.AccessPortBlock;
 import net.minecraft.world.level.block.state.BlockBehaviour;
@@ -46,6 +48,20 @@ public final class MiStorageBlocks {
     public static final DeferredItem<PalletItem> CAGE_ITEM =
             ITEMS.registerItem("cage", MiStorageBlocks::createCageItem, new net.minecraft.world.item.Item.Properties());
 
+    /** 托盘货架：控制器 + 若干 bay 段。 */
+    public static final DeferredBlock<RackControllerBlock> RACK_CONTROLLER =
+            BLOCKS.register("rack_controller", MiStorageBlocks::createRackController);
+    public static final DeferredBlock<RackBayBlock> RACK_BAY =
+            BLOCKS.register("rack_bay", MiStorageBlocks::createRackBay);
+
+    private static RackControllerBlock createRackController() {
+        return new RackControllerBlock(BlockBehaviour.Properties.of().strength(4.0f));
+    }
+
+    private static RackBayBlock createRackBay() {
+        return new RackBayBlock(BlockBehaviour.Properties.of().strength(3.0f));
+    }
+
     private static PalletBlock createPalletBlock() {
         return new PalletBlock(BlockBehaviour.Properties.of().strength(1.0f), () -> PALLET_ITEM.get());
     }
@@ -63,6 +79,8 @@ public final class MiStorageBlocks {
     }
     static {
         ITEMS.registerSimpleBlockItem(ACCESS_PORT);
+        ITEMS.registerSimpleBlockItem(RACK_CONTROLLER);
+        ITEMS.registerSimpleBlockItem(RACK_BAY);
 
     }
 

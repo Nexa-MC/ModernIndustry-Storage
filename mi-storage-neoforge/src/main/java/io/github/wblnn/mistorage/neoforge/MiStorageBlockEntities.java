@@ -33,5 +33,15 @@ public final class MiStorageBlockEntities {
         ).build(null);
     }
 
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<io.github.wblnn.mistorage.neoforge.rack.RackControllerBlockEntity>> RACK_CONTROLLER =
+            BLOCK_ENTITIES.register("rack_controller", MiStorageBlockEntities::createRackControllerType);
+
+    private static BlockEntityType<io.github.wblnn.mistorage.neoforge.rack.RackControllerBlockEntity> createRackControllerType() {
+        return BlockEntityType.Builder.of(
+                (pos, state) -> new io.github.wblnn.mistorage.neoforge.rack.RackControllerBlockEntity(RACK_CONTROLLER.get(), pos, state),
+                MiStorageBlocks.RACK_CONTROLLER.get()
+        ).build(null);
+    }
+
     private MiStorageBlockEntities() {}
 }
