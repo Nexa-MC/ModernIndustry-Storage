@@ -87,10 +87,16 @@ public class PalletBlock extends BaseEntityBlock {
         super.onRemove(state, level, pos, newState, movedByPiston);
     }
 
+    /**
+     * 掉一次方块物品。有 pallet_id 掉满托（带组件），没有则掉**空托**——
+     * 否则 /setblock 摆出来的托盘被破坏时会连方块物品一起吞掉。
+     */
     private void dropOnce(Level level, BlockPos pos) {
-        if (level.getBlockEntity(pos) instanceof PalletBlockEntity be
-                && be.palletId() != null && be.markDropped()) {
-            Block.popResource(level, pos, PalletItem.withPallet(item.get(), be.palletId()));
+        if (level.getBlockEntity(pos) instanceof PalletBlockEntity be && be.markDropped()) {
+            UUID id = be.palletId();
+            Block.popResource(level, pos, id == null
+                    ? new ItemStack(item.get())
+                    : PalletItem.withPallet(item.get(), id));
         }
     }
 }

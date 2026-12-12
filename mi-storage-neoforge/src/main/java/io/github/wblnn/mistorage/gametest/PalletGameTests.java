@@ -1,5 +1,6 @@
 package io.github.wblnn.mistorage.gametest;
 
+import io.github.wblnn.mistorage.data.PalletRegistry;
 import io.github.wblnn.mistorage.neoforge.MiStorageBlocks;
 import io.github.wblnn.mistorage.neoforge.pallet.PalletBlockEntity;
 import io.github.wblnn.mistorage.neoforge.pallet.PalletItem;
@@ -10,8 +11,8 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
-import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -26,12 +27,20 @@ import java.util.UUID;
 public final class PalletGameTests {
     private static final String TEMPLATE = "empty";
 
-    private static ItemStack placePallet(GameTestHelper helper, BlockPos pos, UUID id) {
-        ItemStack stack = PalletItem.withPallet(MiStorageBlocks.PALLET_ITEM.get(), id);
+    /** 放置托盘方块并通过 PalletRegistry 播种一个真实记录（不是手写 UUID）。 */
+    private static UUID seedPallet(GameTestHelper helper, BlockPos pos) {
+        ServerLevel level = helper.getLevel();
         helper.setBlock(pos, MiStorageBlocks.PALLET.get().defaultBlockState());
-        PalletBlockEntity be = helper.getBlockEntity(pos);
+
+        PalletBlockEntity be = level.getBlockEntity(pos) instanceof PalletBlockEntity p ? p : null;
+        helper.assertTrue(be != null, "托盘方块实体应存在");
+        helper.assertTrue(be.palletId() == null, "刚放置的托盘还不应有 palletId");
+
+        UUID id = PalletRegistry.get(level).create(Items.IRON_INGOT, 64, null);
         be.setPalletId(id);
-        return stack;
+        helper.assertTrue(be.palletId() != null, "BE 应已播种 palletId");
+        helper.assertValueEqual(id, be.palletId(), "播种的 UUID 应一致");
+        return id;
     }
 
     private static List<ItemEntity> palletsNear(GameTestHelper helper, BlockPos relative) {
@@ -43,26 +52,27 @@ public final class PalletGameTests {
     @GameTest(template = TEMPLATE, timeoutTicks = 200)
     public void pallet_creative_no_drop(GameTestHelper helper) {
         BlockPos pos = new BlockPos(1, 2, 1);
-        UUID id = UUID.randomUUID();
-        placePallet(helper, pos, id);
+        UUID id = seedPallet(helper, pos);
 
         ServerLevel level = helper.getLevel();
         BlockState state = level.getBlockState(pos);
         Player player = helper.makeMockPlayer(GameType.CREATIVE);
         player.getAbilities().instabuild = true;
+        helper.assertTrue(player.isCreative(), "mock 玩家应为创造模式");
 
         state.getBlock().playerWillDestroy(level, pos, state, player);
         level.removeBlock(pos, false);
 
         helper.assertValueEqual(0, palletsNear(helper, pos).size(), "创造模式破坏不应掉出托盘");
+        helper.assertTrue(PalletRegistry.get(level).get(id) != null,
+                "创造破坏不应删除登记簿记录");
         helper.succeed();
     }
 
     @GameTest(template = TEMPLATE, timeoutTicks = 200)
     public void survival_one_drop_same_uuid(GameTestHelper helper) {
         BlockPos pos = new BlockPos(1, 2, 1);
-        UUID id = UUID.randomUUID();
-        placePallet(helper, pos, id);
+        UUID id = seedPallet(helper, pos);
 
         ServerLevel level = helper.getLevel();
         BlockState state = level.getBlockState(pos);
@@ -71,22 +81,19 @@ public final class PalletGameTests {
         helper.assertFalse(player.isCreative(), "mock 玩家不应是创造模式");
 
         state.getBlock().playerWillDestroy(level, pos, state, player);
-        if (level.getBlockState(pos).is(MiStorageBlocks.PALLET.get())) {
-            level.destroyBlock(pos, false);
-        }
+        level.removeBlock(pos, false);
 
         List<ItemEntity> drops = palletsNear(helper, pos);
         helper.assertValueEqual(1, drops.size(), "生存破坏应恰好掉出 1 个托盘");
-        ItemStack dropped = drops.get(0).getItem();
-        helper.assertValueEqual(id, PalletItem.palletId(dropped), "掉落托盘必须保留同一个 pallet_id");
+        helper.assertValueEqual(id, PalletItem.palletId(drops.get(0).getItem()),
+                "掉落托盘必须保留同一个 pallet_id");
         helper.succeed();
     }
 
     @GameTest(template = TEMPLATE, timeoutTicks = 200)
     public void explosion_one_drop(GameTestHelper helper) {
         BlockPos pos = new BlockPos(1, 2, 1);
-        UUID id = UUID.randomUUID();
-        placePallet(helper, pos, id);
+        UUID id = seedPallet(helper, pos);
 
         ServerLevel level = helper.getLevel();
         var absolute = helper.absolutePos(pos);
@@ -95,9 +102,28 @@ public final class PalletGameTests {
 
         List<ItemEntity> drops = palletsNear(helper, pos);
         helper.assertValueEqual(1, drops.size(), "爆炸应当只掉出 1 个托盘（不双掉）");
-        helper.assertValueEqual(id, PalletItem.palletId(drops.get(0).getItem()), "爆炸掉落也要保留 pallet_id");
+        helper.assertValueEqual(id, PalletItem.palletId(drops.get(0).getItem()),
+                "爆炸掉落也要保留 pallet_id");
         helper.succeed();
     }
 
+    /** /setblock 摆出来的托盘没有 palletId，破坏时必须掉回一个空托，不能吞方块物品。 */
+    @GameTest(template = TEMPLATE, timeoutTicks = 200)
+    public void setblock_pallet_drops_empty(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1, 2, 1);
+        ServerLevel level = helper.getLevel();
+        helper.setBlock(pos, MiStorageBlocks.PALLET.get().defaultBlockState());
+        helper.assertTrue(level.getBlockEntity(pos) instanceof PalletBlockEntity,
+                "托盘方块实体应存在");
+        helper.assertTrue(((PalletBlockEntity) level.getBlockEntity(pos)).palletId() == null,
+                "setblock 摆的托盘没有 palletId");
 
+        level.destroyBlock(pos, false);
+
+        List<ItemEntity> drops = palletsNear(helper, pos);
+        helper.assertValueEqual(1, drops.size(), "空托盘破坏应掉出 1 个空托");
+        helper.assertTrue(PalletItem.palletId(drops.get(0).getItem()) == null,
+                "掉落的应是空托（无 pallet_id）");
+        helper.succeed();
+    }
 }
